@@ -1,0 +1,6 @@
+<editors>
+ <editor id="ready"><range uom="25" subset="0,1" nls="READY"/></editor>
+ <editor id="state"><range uom="25" subset="0,1,2,3,4" nls="STATE"/></editor>
+ <editor id="count"><range uom="56" min="0" max="100" prec="0"/></editor>
+ <editor id="seconds"><range uom="58" min="0" max="2147483647" prec="0"/></editor>
+</editors>

@@ -1,0 +1,4 @@
+<nodeDefs>
+ <nodeDef id="manager" nls="manager"><sts><st id="ST" editor="ready"/><st id="GV1" editor="count"/></sts><cmds><sends/><accepts><cmd id="QUERY"/></accepts></cmds></nodeDef>
+ <nodeDef id="managed" nls="managed"><sts><st id="ST" editor="state"/><st id="GV1" editor="seconds"/></sts><cmds><sends/><accepts><cmd id="START"/><cmd id="STOP"/><cmd id="RESTART"/><cmd id="QUERY"/></accepts></cmds></nodeDef>
+</nodeDefs>
