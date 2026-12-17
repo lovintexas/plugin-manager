@@ -6,7 +6,7 @@ import requests
 import udi_interface as udi
 
 LOGGER = udi.LOGGER
-VERSION = '0.1.1'
+VERSION = '0.1.2'
 
 class Managed(udi.Node):
     id = 'managed'
@@ -77,11 +77,11 @@ class Manager(udi.Node):
                 self.last_seen[slot] = time.monotonic()
                 self.last_response = time.monotonic()
 
-                if r.get('name') == 'Plugin Manager' and r.get('executable') == 'plugin_manager.py':
+                if r.get('name') == 'Plugin Manager' and r.get('executable', '').strip() == 'plugin_manager.py':
                     matches = [
                         k for k, v in self.records.items()
                         if v.get('name') == 'Plugin Manager'
-                        and v.get('executable') == 'plugin_manager.py'
+                        and v.get('executable', '').strip() == 'plugin_manager.py'
                     ]
                     self.own_slot = matches[0] if len(matches) == 1 else None
                     continue
