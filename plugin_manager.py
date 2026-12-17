@@ -6,7 +6,7 @@ import requests
 import udi_interface as udi
 
 LOGGER = udi.LOGGER
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 
 class Managed(udi.Node):
     id = 'managed'
@@ -27,6 +27,7 @@ class Manager(udi.Node):
         super().__init__(poly, 'manager', 'manager', 'Plugin Manager')
         self.poly = poly
         self.records = {}
+        self.last_seen = {}
         self.lock = threading.RLock()
         self.last_action = {}
         self.last_response = 0
@@ -45,43 +46,73 @@ class Manager(udi.Node):
         self.poly.send({'getNsInfo': {}}, 'system')
     def poll(self, polltype):
         if 'shortPoll' in polltype:
-            if self.last_response and time.monotonic() - self.last_response > 180:
-                self.setDriver('ST', 0)
-                for node in self.poly.getNodes().values():
-                    if isinstance(node, Managed): node.setDriver('ST', 0)
+            with self.lock:
+                now = time.monotonic()
+                for slot in list(self.records):
+                    if now - self.last_seen.get(slot, 0) > 180:
+                        self.records.pop(slot, None)
+                        self.last_seen.pop(slot, None)
+                        node = self.poly.getNode('pm%03d' % slot)
+                        if node:
+                            node.setDriver('ST', 0)
+                            node.setDriver('GV1', 0)
+                self.setDriver('ST', int(bool(self.records)))
+                self.setDriver('GV1', len(self.records) - int(self.own_slot in self.records))
             self.refresh()
+
     def info(self, data):
+        if isinstance(data, dict):
+            data = [data]
         if not isinstance(data, list):
             LOGGER.warning('Unexpected NSINFO format: %s', type(data).__name__)
             return
+
         with self.lock:
-            records = {int(r['profileNum']): r for r in data if isinstance(r, dict) and 'profileNum' in r}
-            # Identify ourselves by the unique controller node address, not by display name.
-            matches = [s for s,r in records.items() if any(isinstance(n,dict) and str(n.get('address','')).split('_')[-1]=='manager' for n in (r.get('nodes') or [])) and r.get('name') == 'Plugin Manager']
-            self.own_slot = matches[0] if len(matches)==1 else None
-            self.records = records
-            self.last_response = time.monotonic()
-            for slot, r in records.items():
-                if slot == self.own_slot: continue
+            for r in data:
+                if not isinstance(r, dict) or 'profileNum' not in r:
+                    continue
+
+                slot = int(r['profileNum'])
+                self.records[slot] = r
+                self.last_seen[slot] = time.monotonic()
+                self.last_response = time.monotonic()
+
+                if r.get('name') == 'Plugin Manager' and r.get('executable') == 'plugin_manager.py':
+                    matches = [
+                        k for k, v in self.records.items()
+                        if v.get('name') == 'Plugin Manager'
+                        and v.get('executable') == 'plugin_manager.py'
+                    ]
+                    self.own_slot = matches[0] if len(matches) == 1 else None
+                    continue
+
                 address = 'pm%03d' % slot
                 node = self.poly.getNode(address)
+
                 if node is None:
-                    if address in self.pending: continue
+                    if address in self.pending:
+                        continue
                     self.pending.add(address)
-                    node = Managed(self.poly, self.address, address, ('%s - %s' % (slot, r.get('name','Plugin')))[:64], self, slot)
-                    try: self.poly.addNode(node)
-                    finally: self.pending.discard(address)
-                state = 1 if not r.get('enabled') else {0:2,1:3,2:4}.get(r.get('connected'),0)
+                    node = Managed(
+                        self.poly, self.address, address,
+                        ('%s - %s' % (slot, r.get('name', 'Plugin')))[:64],
+                        self, slot
+                    )
+                    try:
+                        self.poly.addNode(node)
+                    finally:
+                        self.pending.discard(address)
+
+                state = 1 if not r.get('enabled') else {0:2, 1:3, 2:4}.get(r.get('connected'), 0)
                 started = r.get('timeStarted')
-                uptime = max(0, int(time.time()-started/1000)) if state == 3 and isinstance(started,(int,float)) else 0
+                uptime = max(0, int(time.time() - started / 1000)) if state == 3 and isinstance(started, (int, float)) else 0
+
                 node.setDriver('ST', state)
                 node.setDriver('GV1', uptime)
-            for node in self.poly.getNodes().values():
-                if isinstance(node, Managed) and node.slot not in records:
-                    node.setDriver('ST', 0)
-                    node.setDriver('GV1', 0)
-            self.setDriver('ST', 1)
-            self.setDriver('GV1', len(records) - int(self.own_slot in records))
+
+            self.setDriver('ST', int(bool(self.records)))
+            self.setDriver('GV1', len(self.records) - int(self.own_slot in self.records))
+
     def control(self, slot, action):
         # Use only a separately authorized administrator token, never IoX plugin credentials.
         if str(self.params.get('enable_control','false')).lower() != 'true':
