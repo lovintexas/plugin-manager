@@ -3,4 +3,7 @@
  <editor id="state"><range uom="25" subset="0,1,2,3,4" nls="STATE"/></editor>
  <editor id="count"><range uom="56" min="0" max="100" prec="0"/></editor>
  <editor id="seconds"><range uom="58" min="0" max="2147483647" prec="0"/></editor>
+ <editor id="days"><range uom="56" min="0" max="24855" prec="0"/></editor>
+ <editor id="hours"><range uom="56" min="0" max="23" prec="0"/></editor>
+ <editor id="minutes"><range uom="56" min="0" max="59" prec="0"/></editor>
 </editors>

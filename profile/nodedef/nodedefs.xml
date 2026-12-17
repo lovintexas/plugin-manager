@@ -1,4 +1,4 @@
 <nodeDefs>
  <nodeDef id="manager" nls="manager"><sts><st id="ST" editor="ready"/><st id="GV1" editor="count"/></sts><cmds><sends/><accepts><cmd id="QUERY"/></accepts></cmds></nodeDef>
- <nodeDef id="managed" nls="managed"><sts><st id="ST" editor="state"/><st id="GV1" editor="seconds"/></sts><cmds><sends/><accepts><cmd id="START"/><cmd id="STOP"/><cmd id="RESTART"/><cmd id="QUERY"/></accepts></cmds></nodeDef>
+ <nodeDef id="managed" nls="managed"><sts><st id="ST" editor="state"/><st id="GV1" editor="seconds"/><st id="GV2" editor="days"/><st id="GV3" editor="hours"/><st id="GV4" editor="minutes"/><st id="GV5" editor="minutes"/></sts><cmds><sends/><accepts><cmd id="START"/><cmd id="STOP"/><cmd id="RESTART"/><cmd id="QUERY"/></accepts></cmds></nodeDef>
 </nodeDefs>

@@ -6,11 +6,15 @@ import requests
 import udi_interface as udi
 
 LOGGER = udi.LOGGER
-VERSION = '0.1.2'
+VERSION = '0.1.3'
 
 class Managed(udi.Node):
     id = 'managed'
-    drivers = [{'driver': 'ST', 'value': 0, 'uom': 25}, {'driver': 'GV1', 'value': 0, 'uom': 58}]
+    drivers = [{'driver': 'ST', 'value': 0, 'uom': 25}, {'driver': 'GV1', 'value': 0, 'uom': 58},
+               {'driver': 'GV2', 'value': 0, 'uom': 56},
+               {'driver': 'GV3', 'value': 0, 'uom': 56},
+               {'driver': 'GV4', 'value': 0, 'uom': 56},
+               {'driver': 'GV5', 'value': 0, 'uom': 56}]
     def __init__(self, poly, primary, address, name, manager, slot):
         super().__init__(poly, primary, address, name)
         self.manager, self.slot = manager, slot
@@ -56,6 +60,8 @@ class Manager(udi.Node):
                         if node:
                             node.setDriver('ST', 0)
                             node.setDriver('GV1', 0)
+                            for driver in ('GV2', 'GV3', 'GV4', 'GV5'):
+                                node.setDriver(driver, 0)
                 self.setDriver('ST', int(bool(self.records)))
                 self.setDriver('GV1', len(self.records) - int(self.own_slot in self.records))
             self.refresh()
@@ -109,6 +115,10 @@ class Manager(udi.Node):
 
                 node.setDriver('ST', state)
                 node.setDriver('GV1', uptime)
+                node.setDriver('GV2', uptime // 86400)
+                node.setDriver('GV3', (uptime // 3600) % 24)
+                node.setDriver('GV4', (uptime // 60) % 60)
+                node.setDriver('GV5', uptime % 60)
 
             self.setDriver('ST', int(bool(self.records)))
             self.setDriver('GV1', len(self.records) - int(self.own_slot in self.records))
